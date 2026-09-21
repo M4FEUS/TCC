@@ -2,17 +2,7 @@ import mongoose from 'mongoose';
 import Corte from '../models/Corte';
 import Pedido, { IPedido } from '../models/Pedido';
 
-export interface CriarPedidoDTO {
-  consumidorId: string;
-  produtorId: string;
-  cortesIds: string[];
-  enderecoEntrega: string;
-}
-
 export class PedidoService {
-  /**
-   * Cria um novo pedido garantindo atomicidade transacional e bloqueio otimista nos cortes.
-   */
   static async criarPedido(dados: {
     consumidorId: string;
     produtorId: string;
@@ -22,55 +12,43 @@ export class PedidoService {
     const session = await mongoose.startSession();
 
     try {
-      let pedidoCriado: IPedido | null = null;
+      let pedido: IPedido | undefined;
 
       await session.withTransaction(async () => {
-        // Busca os cortes no banco filtrando por IDs e situação 'disponivel' dentro da sessão
-        const cortes = await Corte.find(
-          {
-            _id: { $in: dados.cortesIds },
-            situacao: 'disponivel',
-          },
-          null,
-          { session }
-        );
+        const cortes = await Corte.find({
+          _id: { $in: dados.cortesIds },
+          situacao: 'disponivel',
+        }).session(session);
 
-        // Se a quantidade de cortes retornada for menor que a solicitada, aborta a transação
-        if (cortes.length < dados.cortesIds.length) {
-          throw new Error('Um ou mais cortes já foram vendidos ou não existem');
+        if (cortes.length !== dados.cortesIds.length) {
+          throw new Error('Um ou mais cortes já foram vendidos ou não estão disponíveis.');
         }
 
-        // Bloqueio Otimista: itera sobre os cortes, altera a situação para 'reservado' e salva individualmente para checagem de versão (__v)
         let precoTotal = 0;
         for (const corte of cortes) {
+          precoTotal += corte.precoTotal;
           corte.situacao = 'reservado';
           await corte.save({ session });
-          precoTotal += corte.precoTotal;
         }
 
-        // Cria o registro na coleção Pedido com situacao 'pendente'
-        const pedidos = await Pedido.create(
+        const pedidoCriado = await Pedido.create(
           [
             {
               consumidorId: dados.consumidorId,
               produtorId: dados.produtorId,
               cortes: dados.cortesIds,
               precoTotal,
-              situacao: 'pendente',
               enderecoEntrega: dados.enderecoEntrega,
+              situacao: 'pendente',
             },
           ],
           { session }
         );
 
-        pedidoCriado = pedidos[0];
+        pedido = pedidoCriado[0];
       });
 
-      if (!pedidoCriado) {
-        throw new Error('Não foi possível concluir a criação do pedido.');
-      }
-
-      return pedidoCriado;
+      return pedido!;
     } finally {
       await session.endSession();
     }
