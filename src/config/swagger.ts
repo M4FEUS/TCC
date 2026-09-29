@@ -4,10 +4,10 @@ const swaggerOptions: Options = {
   definition: {
     openapi: '3.0.0',
     info: {
-      title: 'API Ame Farms Headless',
+      title: 'API de Desintermediação e Rastreabilidade',
       version: '1.0.0',
       description:
-        'Documentação interativa da API Ame Farms Headless - Sistema de Desintermediação e Rastreabilidade na Cadeia Bovina.',
+        'Documentação interativa da API de Desintermediação e Rastreabilidade na Cadeia Bovina.',
     },
     servers: [
       {
