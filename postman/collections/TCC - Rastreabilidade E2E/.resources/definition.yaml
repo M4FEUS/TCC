@@ -1,0 +1,13 @@
+$kind: collection
+name: 'TCC - Rastreabilidade E2E'
+description: |-
+  Collection de testes end-to-end para a API de Desintermediação e Rastreabilidade (TCC).
+
+  Cobre o fluxo completo:
+  - Passo A: Cadeia do Produtor (registo, abate, corte)
+  - Passo B: Rota pública de rastreabilidade (QR Code)
+  - Passo C: Consumidor e motor de transação com bloqueio optimista
+variables:
+  - key: base_url
+    value: 'http://localhost:3000/api/v1'
+    description: URL base da API local

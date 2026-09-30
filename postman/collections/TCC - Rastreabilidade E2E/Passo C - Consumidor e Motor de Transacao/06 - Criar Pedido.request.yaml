@@ -1,0 +1,46 @@
+$kind: http-request
+method: POST
+url: '{{base_url}}/pedidos'
+order: 2000
+headers:
+  - key: Content-Type
+    value: application/json
+  - key: Authorization
+    value: 'Bearer {{token_consumidor}}'
+body:
+  type: json
+  content: |-
+    {
+      "produtorId": "{{produtor_id}}",
+      "enderecoEntrega": "Rua das Flores, 123, Curitiba - PR",
+      "cortesIds": ["{{corte_id}}"]
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("201 - Pedido criado com sucesso", () => {
+          pm.response.to.have.status(201);
+      });
+
+      pm.test("Pedido contém _id e situacao 'pendente'", () => {
+          const json = pm.response.json();
+          pm.expect(json.pedido).to.have.property("_id");
+          pm.expect(json.pedido.situacao).to.eql("pendente");
+      });
+
+      pm.test("precoTotal do pedido é R$88,00", () => {
+          const json = pm.response.json();
+          pm.expect(json.pedido.precoTotal).to.eql(88);
+      });
+
+      pm.test("Pedido associado ao consumidor correcto", () => {
+          const json = pm.response.json();
+          pm.expect(json.pedido.consumidorId).to.eql(pm.environment.get("consumidor_id"));
+      });
+
+      // Guardar pedido_id no ambiente
+      const json = pm.response.json();
+      if (json.pedido && json.pedido._id) {
+          pm.environment.set("pedido_id", json.pedido._id);
+      }

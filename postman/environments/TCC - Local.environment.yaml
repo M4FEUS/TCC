@@ -1,0 +1,34 @@
+﻿name: 'TCC - Local'
+values:
+  - key: base_url
+    value: 'http://localhost:3000/api/v1'
+    description: 'URL base da API local'
+    enabled: true
+  - key: token_produtor
+    value: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjZhYmJjMTQ5MmJkMjU4NDc5YTM5NDViNSIsInJvbGUiOiJwcm9kdXRvciIsImlhdCI6MTc5MDY4OTYwOSwiZXhwIjoxNzkwNzc2MDA5fQ.FAnrtFNXiGu5XlY6mGkNL57rJgorlHxZWGwD704D2Ak'
+    description: 'JWT do produtor'
+    enabled: true
+  - key: produtor_id
+    value: '6abbc1492bd258479a3945b5'
+    description: '_id do produtor registado'
+    enabled: true
+  - key: abate_id
+    value: '6abbc17e2bd258479a3945b7'
+    description: '_id do abate criado'
+    enabled: true
+  - key: corte_id
+    value: '6abbc1b42bd258479a3945b8'
+    description: '_id do corte Picanha'
+    enabled: true
+  - key: token_consumidor
+    value: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjZhYmJjMWQxMmJkMjU4NDc5YTM5NDViOSIsInJvbGUiOiJjb25zdW1pZG9yIiwiaWF0IjoxNzkwNjg5NzQ1LCJleHAiOjE3OTA3NzYxNDV9.OnLB_Pe1tL6wav_-t84YGsV5odqumOZFM4g3ELZUNA8'
+    description: 'JWT do consumidor'
+    enabled: true
+  - key: consumidor_id
+    value: '6abbc1d12bd258479a3945b9'
+    description: '_id do consumidor registado'
+    enabled: true
+  - key: pedido_id
+    value: '6abbc1e82bd258479a3945ba'
+    description: '_id do pedido criado'
+    enabled: true

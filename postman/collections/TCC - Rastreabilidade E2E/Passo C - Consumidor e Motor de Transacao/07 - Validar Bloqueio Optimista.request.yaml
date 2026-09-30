@@ -1,0 +1,43 @@
+$kind: http-request
+name: '07 - Validar Bloqueio Optimista (Dupla Venda)'
+method: POST
+url: '{{base_url}}/pedidos'
+order: 3000
+headers:
+  - key: Content-Type
+    value: application/json
+  - key: Authorization
+    value: 'Bearer {{token_consumidor}}'
+body:
+  type: json
+  content: |-
+    {
+      "produtorId": "{{produtor_id}}",
+      "enderecoEntrega": "Rua das Flores, 123, Curitiba - PR",
+      "cortesIds": ["{{corte_id}}"]
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("400 - Bloqueio optimista activo (corte já vendido/reservado)", () => {
+          pm.response.to.have.status(400);
+      });
+
+      pm.test("Mensagem de erro indica corte indisponível", () => {
+          const json = pm.response.json();
+          pm.expect(json).to.have.property("mensagem");
+          // Aceita variações da mensagem de erro
+          const msg = json.mensagem.toLowerCase();
+          const contemPalavraChave =
+              msg.includes("vendido") ||
+              msg.includes("reservado") ||
+              msg.includes("disponív") ||
+              msg.includes("disponiv");
+          pm.expect(contemPalavraChave, `Mensagem inesperada: "${json.mensagem}"`).to.be.true;
+      });
+
+      pm.test("CONCORRÊNCIA: dupla venda foi prevenida com sucesso", () => {
+          // Este teste passa se o anterior passou (status 400)
+          pm.expect(pm.response.code).to.eql(400);
+      });

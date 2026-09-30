@@ -1,0 +1,4 @@
+$kind: collection
+name: 'Passo C - Consumidor e Motor de Transação'
+description: 'Registo do consumidor, criação do pedido e validação do bloqueio optimista (anti dupla-venda).'
+order: 3000

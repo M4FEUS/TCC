@@ -1,0 +1,38 @@
+$kind: http-request
+method: GET
+url: '{{base_url}}/rastreabilidade/{{corte_id}}'
+order: 1000
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("200 - Rastreabilidade devolvida com sucesso", () => {
+          pm.response.to.have.status(200);
+      });
+
+      pm.test("Resposta contém produtor, abate e corte", () => {
+          const json = pm.response.json();
+          pm.expect(json).to.have.property("produtor");
+          pm.expect(json).to.have.property("abate");
+          pm.expect(json).to.have.property("corte");
+      });
+
+      pm.test("SEGURANÇA: senha do produtor NÃO está exposta", () => {
+          const json = pm.response.json();
+          pm.expect(json.produtor).to.not.have.property("senha");
+          // Verificar também na string completa da resposta
+          pm.expect(pm.response.text()).to.not.include('"senha"');
+      });
+
+      pm.test("Dados do produtor estão correctos", () => {
+          const json = pm.response.json();
+          pm.expect(json.produtor.nome).to.eql("Fazenda UTFPR");
+          pm.expect(json.produtor.email).to.eql("produtor@email.com");
+      });
+
+      pm.test("Dados do corte estão correctos", () => {
+          const json = pm.response.json();
+          pm.expect(json.corte.tipoCarne).to.eql("Picanha");
+          pm.expect(json.corte.pesoGramas).to.eql(1100);
+          pm.expect(json.corte.precoPorKg).to.eql(80);
+      });

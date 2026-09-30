@@ -1,0 +1,42 @@
+$kind: http-request
+method: POST
+url: '{{base_url}}/abates'
+order: 2000
+headers:
+  - key: Content-Type
+    value: application/json
+  - key: Authorization
+    value: 'Bearer {{token_produtor}}'
+body:
+  type: json
+  content: |-
+    {
+      "dataAbate": "2026-09-29",
+      "codigoLote": "LOTE-UTFPR-001",
+      "qtdAnimais": 5,
+      "pesoTotalKg": 1500,
+      "observacoes": "Lote fictício para testes de rastreabilidade TCC"
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("201 - Abate criado com sucesso", () => {
+          pm.response.to.have.status(201);
+      });
+
+      pm.test("Abate contém _id", () => {
+          const json = pm.response.json();
+          pm.expect(json.abate).to.have.property("_id");
+      });
+
+      pm.test("produtorId corresponde ao produtor registado", () => {
+          const json = pm.response.json();
+          pm.expect(json.abate.produtorId).to.eql(pm.environment.get("produtor_id"));
+      });
+
+      // Guardar abate_id no ambiente
+      const json = pm.response.json();
+      if (json.abate && json.abate._id) {
+          pm.environment.set("abate_id", json.abate._id);
+      }
