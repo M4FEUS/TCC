@@ -1,0 +1,25 @@
+# Dependências
+/node_modules
+
+# Build / Compilação
+/dist
+
+# Ambiente local do Postman (o Postman grava tokens e IDs de teste aqui)
+postman/environments/
+
+# Variáveis de ambiente sensíveis
+.env
+.env.local
+*.env
+
+# Logs e diagnósticos
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+*.log
+
+# Arquivos do sistema operacional e editores
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

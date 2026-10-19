@@ -1,0 +1,413 @@
+{
+    "info": {
+        "name": "TCC - Rastreabilidade E2E",
+        "description": "Collection de testes E2E automatizados da API de Rastreabilidade e Desintermediação na Cadeia Produtiva de Carne. Valida o fluxo completo: cadastro de produtor, abate, corte, rastreabilidade pública, cadastro de consumidor, criação de pedido e o mecanismo de bloqueio otimista contra dupla venda.\n\nIMPORTANTE: defina a variável de coleção 'base_url' incluindo o prefixo de versão da API, ex.: http://localhost:3000/api/v1",
+        "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+    },
+    "variable": [
+        {
+            "key": "base_url",
+            "value": "http://localhost:3000/api/v1"
+        },
+        {
+            "key": "token_produtor",
+            "value": ""
+        },
+        {
+            "key": "produtor_id",
+            "value": ""
+        },
+        {
+            "key": "abate_id",
+            "value": ""
+        },
+        {
+            "key": "corte_id",
+            "value": ""
+        },
+        {
+            "key": "token_consumidor",
+            "value": ""
+        },
+        {
+            "key": "consumidor_id",
+            "value": ""
+        },
+        {
+            "key": "pedido_id",
+            "value": ""
+        },
+        {
+            "key": "email_produtor",
+            "value": ""
+        },
+        {
+            "key": "email_consumidor",
+            "value": ""
+        }
+    ],
+    "item": [
+        {
+            "name": "Passo A - Cadeia do Produtor",
+            "item": [
+                {
+                    "name": "01 - Registar Produtor",
+                    "event": [
+                        {
+                            "listen": "prerequest",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "// Gera e-mails únicos a cada execução para a coleção poder rodar mais de uma vez no mesmo banco",
+                                    "const sufixo = Date.now();",
+                                    "pm.environment.set(\"email_produtor\", `produtor+${sufixo}@email.com`);",
+                                    "pm.environment.set(\"email_consumidor\", `consumidor+${sufixo}@email.com`);"
+                                ]
+                            }
+                        },
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"201 - Produtor criado com sucesso\", () => {",
+                                    "    pm.response.to.have.status(201);",
+                                    "});",
+                                    "",
+                                    "pm.test(\"Token JWT devolvido\", () => {",
+                                    "    const json = pm.response.json();",
+                                    "    pm.expect(json).to.have.property(\"token\");",
+                                    "    pm.expect(json.token).to.be.a(\"string\").and.not.empty;",
+                                    "});",
+                                    "",
+                                    "pm.test(\"Senha não exposta na resposta\", () => {",
+                                    "    const json = pm.response.json();",
+                                    "    pm.expect(json.usuario).to.not.have.property(\"senha\");",
+                                    "});",
+                                    "",
+                                    "const json = pm.response.json();",
+                                    "if (json.token) { pm.environment.set(\"token_produtor\", json.token); }",
+                                    "if (json.usuario && json.usuario._id) { pm.environment.set(\"produtor_id\", json.usuario._id); }"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": "{{base_url}}/auth/register",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"nome\": \"Fazenda UTFPR\",\n  \"email\": \"{{email_produtor}}\",\n  \"senha\": \"123\",\n  \"tipoUsuario\": \"produtor\"\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "02 - Criar Abate",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"201 - Abate criado com sucesso\", () => {",
+                                    "    pm.response.to.have.status(201);",
+                                    "});",
+                                    "",
+                                    "pm.test(\"Abate contém _id\", () => {",
+                                    "    const json = pm.response.json();",
+                                    "    pm.expect(json.abate).to.have.property(\"_id\");",
+                                    "});",
+                                    "",
+                                    "pm.test(\"produtorId corresponde ao produtor registado\", () => {",
+                                    "    const json = pm.response.json();",
+                                    "    pm.expect(json.abate.produtorId).to.eql(pm.environment.get(\"produtor_id\"));",
+                                    "});",
+                                    "",
+                                    "const json = pm.response.json();",
+                                    "if (json.abate && json.abate._id) { pm.environment.set(\"abate_id\", json.abate._id); }"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token_produtor}}"
+                            }
+                        ],
+                        "url": "{{base_url}}/abates",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"dataAbate\": \"2026-09-29\",\n  \"codigoLote\": \"LOTE-UTFPR-001\",\n  \"qtdAnimais\": 5,\n  \"pesoTotalKg\": 1500,\n  \"observacoes\": \"Lote fictício para testes de rastreabilidade TCC\"\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "03 - Criar Corte Picanha",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"201 - Corte criado com sucesso\", () => {",
+                                    "    pm.response.to.have.status(201);",
+                                    "});",
+                                    "",
+                                    "pm.test(\"Corte contém _id e situacao 'disponivel'\", () => {",
+                                    "    const json = pm.response.json();",
+                                    "    pm.expect(json.corte).to.have.property(\"_id\");",
+                                    "    pm.expect(json.corte.situacao).to.eql(\"disponivel\");",
+                                    "});",
+                                    "",
+                                    "pm.test(\"precoTotal calculado corretamente (1100g * R$80/kg = R$88)\", () => {",
+                                    "    const json = pm.response.json();",
+                                    "    pm.expect(json.corte.precoTotal).to.eql(88);",
+                                    "});",
+                                    "",
+                                    "const json = pm.response.json();",
+                                    "if (json.corte && json.corte._id) { pm.environment.set(\"corte_id\", json.corte._id); }"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token_produtor}}"
+                            }
+                        ],
+                        "url": "{{base_url}}/cortes",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"abateId\": \"{{abate_id}}\",\n  \"tipoCarne\": \"Picanha\",\n  \"pesoGramas\": 1100,\n  \"precoPorKg\": 80\n}"
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Passo B - Rastreabilidade Pública",
+            "item": [
+                {
+                    "name": "04 - Rastreabilidade do Corte",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"200 - Rastreabilidade devolvida com sucesso\", () => {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});",
+                                    "",
+                                    "pm.test(\"Resposta contém produtor, abate e corte\", () => {",
+                                    "    const json = pm.response.json();",
+                                    "    pm.expect(json).to.have.property(\"produtor\");",
+                                    "    pm.expect(json).to.have.property(\"abate\");",
+                                    "    pm.expect(json).to.have.property(\"corte\");",
+                                    "});",
+                                    "",
+                                    "pm.test(\"SEGURANÇA: senha do produtor NÃO está exposta\", () => {",
+                                    "    const json = pm.response.json();",
+                                    "    pm.expect(json.produtor).to.not.have.property(\"senha\");",
+                                    "    pm.expect(pm.response.text()).to.not.include('\"senha\"');",
+                                    "});",
+                                    "",
+                                    "pm.test(\"Dados do produtor estão corretos\", () => {",
+                                    "    const json = pm.response.json();",
+                                    "    pm.expect(json.produtor.nome).to.eql(\"Fazenda UTFPR\");",
+                                    "    pm.expect(json.produtor.email).to.eql(pm.environment.get(\"email_produtor\"));",
+                                    "});",
+                                    "",
+                                    "pm.test(\"Dados do corte estão corretos\", () => {",
+                                    "    const json = pm.response.json();",
+                                    "    pm.expect(json.corte.tipoCarne).to.eql(\"Picanha\");",
+                                    "    pm.expect(json.corte.pesoGramas).to.eql(1100);",
+                                    "    pm.expect(json.corte.precoPorKg).to.eql(80);",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": "{{base_url}}/rastreabilidade/{{corte_id}}"
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Passo C - Consumidor e Motor de Transação",
+            "item": [
+                {
+                    "name": "05 - Registar Consumidor",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"201 - Consumidor criado com sucesso\", () => {",
+                                    "    pm.response.to.have.status(201);",
+                                    "});",
+                                    "",
+                                    "pm.test(\"Token JWT devolvido\", () => {",
+                                    "    const json = pm.response.json();",
+                                    "    pm.expect(json).to.have.property(\"token\");",
+                                    "    pm.expect(json.token).to.be.a(\"string\").and.not.empty;",
+                                    "});",
+                                    "",
+                                    "pm.test(\"enderecoEntrega guardado no perfil\", () => {",
+                                    "    const json = pm.response.json();",
+                                    "    pm.expect(json.usuario).to.have.property(\"enderecoEntrega\");",
+                                    "});",
+                                    "",
+                                    "const json = pm.response.json();",
+                                    "if (json.token) { pm.environment.set(\"token_consumidor\", json.token); }",
+                                    "if (json.usuario && json.usuario._id) { pm.environment.set(\"consumidor_id\", json.usuario._id); }"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": "{{base_url}}/auth/register",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"nome\": \"João Consumidor\",\n  \"email\": \"{{email_consumidor}}\",\n  \"senha\": \"123\",\n  \"tipoUsuario\": \"consumidor\",\n  \"enderecoEntrega\": \"Rua das Flores, 123, Curitiba - PR\"\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "06 - Criar Pedido",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"201 - Pedido criado com sucesso\", () => {",
+                                    "    pm.response.to.have.status(201);",
+                                    "});",
+                                    "",
+                                    "pm.test(\"Pedido contém _id e situacao 'pendente'\", () => {",
+                                    "    const json = pm.response.json();",
+                                    "    pm.expect(json.pedido).to.have.property(\"_id\");",
+                                    "    pm.expect(json.pedido.situacao).to.eql(\"pendente\");",
+                                    "});",
+                                    "",
+                                    "pm.test(\"precoTotal do pedido é R$88,00\", () => {",
+                                    "    const json = pm.response.json();",
+                                    "    pm.expect(json.pedido.precoTotal).to.eql(88);",
+                                    "});",
+                                    "",
+                                    "pm.test(\"Pedido associado ao consumidor correto\", () => {",
+                                    "    const json = pm.response.json();",
+                                    "    pm.expect(json.pedido.consumidorId).to.eql(pm.environment.get(\"consumidor_id\"));",
+                                    "});",
+                                    "",
+                                    "const json = pm.response.json();",
+                                    "if (json.pedido && json.pedido._id) { pm.environment.set(\"pedido_id\", json.pedido._id); }"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token_consumidor}}"
+                            }
+                        ],
+                        "url": "{{base_url}}/pedidos",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"produtorId\": \"{{produtor_id}}\",\n  \"enderecoEntrega\": \"Rua das Flores, 123, Curitiba - PR\",\n  \"cortesIds\": [\"{{corte_id}}\"]\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "07 - Validar Bloqueio Otimista (Dupla Venda)",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"400 - Bloqueio otimista ativo (corte já vendido/reservado)\", () => {",
+                                    "    pm.response.to.have.status(400);",
+                                    "});",
+                                    "",
+                                    "pm.test(\"Mensagem de erro indica corte indisponível\", () => {",
+                                    "    const json = pm.response.json();",
+                                    "    pm.expect(json).to.have.property(\"mensagem\");",
+                                    "    const msg = json.mensagem.toLowerCase();",
+                                    "    const contemPalavraChave =",
+                                    "        msg.includes(\"vendido\") ||",
+                                    "        msg.includes(\"reservado\") ||",
+                                    "        msg.includes(\"disponív\") ||",
+                                    "        msg.includes(\"disponiv\");",
+                                    "    pm.expect(contemPalavraChave, `Mensagem inesperada: \"${json.mensagem}\"`).to.be.true;",
+                                    "});",
+                                    "",
+                                    "pm.test(\"CONCORRÊNCIA: dupla venda foi prevenida com sucesso\", () => {",
+                                    "    pm.expect(pm.response.code).to.eql(400);",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token_consumidor}}"
+                            }
+                        ],
+                        "url": "{{base_url}}/pedidos",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"produtorId\": \"{{produtor_id}}\",\n  \"enderecoEntrega\": \"Rua das Flores, 123, Curitiba - PR\",\n  \"cortesIds\": [\"{{corte_id}}\"]\n}"
+                        }
+                    }
+                }
+            ]
+        }
+    ]
+}
