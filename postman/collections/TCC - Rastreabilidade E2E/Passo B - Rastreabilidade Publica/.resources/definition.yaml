@@ -1,4 +1,0 @@
-$kind: collection
-name: 'Passo B - Rastreabilidade Pública (QR Code)'
-description: 'Rota pública de rastreabilidade. Não requer token. Valida que os dados do produtor, abate e corte são devolvidos sem expor a senha.'
-order: 2000

@@ -1,4 +1,2 @@
 $kind: collection
-name: 'Passo A - Cadeia do Produtor'
-description: 'Registo do produtor, criação do abate e do corte. Os scripts guardam automaticamente o token e os IDs no ambiente.'
 order: 1000

@@ -1,23 +1,20 @@
 $kind: http-request
+url: "{{base_url}}/auth/register"
 method: POST
-url: '{{base_url}}/auth/register'
-order: 1000
 headers:
-  - key: Content-Type
-    value: application/json
+  Content-Type: application/json
 body:
-  type: json
+  type: text
   content: |-
     {
       "nome": "João Consumidor",
-      "email": "consumidor@email.com",
+      "email": "{{email_consumidor}}",
       "senha": "123",
       "tipoUsuario": "consumidor",
       "enderecoEntrega": "Rua das Flores, 123, Curitiba - PR"
     }
 scripts:
   - type: afterResponse
-    language: text/javascript
     code: |-
       pm.test("201 - Consumidor criado com sucesso", () => {
           pm.response.to.have.status(201);
@@ -34,11 +31,8 @@ scripts:
           pm.expect(json.usuario).to.have.property("enderecoEntrega");
       });
 
-      // Guardar token e ID do consumidor no ambiente
       const json = pm.response.json();
-      if (json.token) {
-          pm.environment.set("token_consumidor", json.token);
-      }
-      if (json.usuario && json.usuario._id) {
-          pm.environment.set("consumidor_id", json.usuario._id);
-      }
+      if (json.token) { pm.environment.set("token_consumidor", json.token); }
+      if (json.usuario && json.usuario._id) { pm.environment.set("consumidor_id", json.usuario._id); }
+    language: text/javascript
+order: 1000

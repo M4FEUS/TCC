@@ -2,6 +2,12 @@
 workspace:
   id: 376bc772-714b-4f0d-83ef-01a04cf05350
 
+# Each entry here maps a local resource to one or more corresponding objects in Postman Cloud
+
+cloudResources:
+  collections:
+    ../postman/collections/TCC - Rastreabilidade E2E: c16aea52-db29-444f-82ea-c9c25af218e2
+
 # All resources in the `postman/` folder are automatically registered in Local View.
 # Point to additional files outside the `postman/` folder to register them individually. Example:
 #localResources:

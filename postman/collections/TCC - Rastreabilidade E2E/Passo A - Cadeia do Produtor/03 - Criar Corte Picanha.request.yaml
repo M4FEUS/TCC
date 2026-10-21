@@ -1,14 +1,11 @@
 $kind: http-request
+url: "{{base_url}}/cortes"
 method: POST
-url: '{{base_url}}/cortes'
-order: 3000
 headers:
-  - key: Content-Type
-    value: application/json
-  - key: Authorization
-    value: 'Bearer {{token_produtor}}'
+  Content-Type: application/json
+  Authorization: Bearer {{token_produtor}}
 body:
-  type: json
+  type: text
   content: |-
     {
       "abateId": "{{abate_id}}",
@@ -18,7 +15,6 @@ body:
     }
 scripts:
   - type: afterResponse
-    language: text/javascript
     code: |-
       pm.test("201 - Corte criado com sucesso", () => {
           pm.response.to.have.status(201);
@@ -30,13 +26,12 @@ scripts:
           pm.expect(json.corte.situacao).to.eql("disponivel");
       });
 
-      pm.test("precoTotal calculado correctamente (1100g * R$80/kg = R$88)", () => {
+      pm.test("precoTotal calculado corretamente (1100g * R$80/kg = R$88)", () => {
           const json = pm.response.json();
           pm.expect(json.corte.precoTotal).to.eql(88);
       });
 
-      // Guardar corte_id no ambiente
       const json = pm.response.json();
-      if (json.corte && json.corte._id) {
-          pm.environment.set("corte_id", json.corte._id);
-      }
+      if (json.corte && json.corte._id) { pm.environment.set("corte_id", json.corte._id); }
+    language: text/javascript
+order: 3000

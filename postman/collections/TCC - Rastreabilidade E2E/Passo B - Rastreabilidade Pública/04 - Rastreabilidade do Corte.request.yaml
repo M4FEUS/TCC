@@ -1,10 +1,8 @@
 $kind: http-request
+url: "{{base_url}}/rastreabilidade/{{corte_id}}"
 method: GET
-url: '{{base_url}}/rastreabilidade/{{corte_id}}'
-order: 1000
 scripts:
   - type: afterResponse
-    language: text/javascript
     code: |-
       pm.test("200 - Rastreabilidade devolvida com sucesso", () => {
           pm.response.to.have.status(200);
@@ -20,19 +18,20 @@ scripts:
       pm.test("SEGURANÇA: senha do produtor NÃO está exposta", () => {
           const json = pm.response.json();
           pm.expect(json.produtor).to.not.have.property("senha");
-          // Verificar também na string completa da resposta
           pm.expect(pm.response.text()).to.not.include('"senha"');
       });
 
-      pm.test("Dados do produtor estão correctos", () => {
+      pm.test("Dados do produtor estão corretos", () => {
           const json = pm.response.json();
           pm.expect(json.produtor.nome).to.eql("Fazenda UTFPR");
-          pm.expect(json.produtor.email).to.eql("produtor@email.com");
+          pm.expect(json.produtor.email).to.eql(pm.environment.get("email_produtor"));
       });
 
-      pm.test("Dados do corte estão correctos", () => {
+      pm.test("Dados do corte estão corretos", () => {
           const json = pm.response.json();
           pm.expect(json.corte.tipoCarne).to.eql("Picanha");
           pm.expect(json.corte.pesoGramas).to.eql(1100);
           pm.expect(json.corte.precoPorKg).to.eql(80);
       });
+    language: text/javascript
+order: 1000

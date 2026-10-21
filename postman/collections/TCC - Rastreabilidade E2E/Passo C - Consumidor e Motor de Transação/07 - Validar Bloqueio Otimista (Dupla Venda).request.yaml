@@ -1,15 +1,11 @@
 $kind: http-request
-name: '07 - Validar Bloqueio Optimista (Dupla Venda)'
+url: "{{base_url}}/pedidos"
 method: POST
-url: '{{base_url}}/pedidos'
-order: 3000
 headers:
-  - key: Content-Type
-    value: application/json
-  - key: Authorization
-    value: 'Bearer {{token_consumidor}}'
+  Content-Type: application/json
+  Authorization: Bearer {{token_consumidor}}
 body:
-  type: json
+  type: text
   content: |-
     {
       "produtorId": "{{produtor_id}}",
@@ -18,16 +14,14 @@ body:
     }
 scripts:
   - type: afterResponse
-    language: text/javascript
     code: |-
-      pm.test("400 - Bloqueio optimista activo (corte já vendido/reservado)", () => {
+      pm.test("400 - Bloqueio otimista ativo (corte já vendido/reservado)", () => {
           pm.response.to.have.status(400);
       });
 
       pm.test("Mensagem de erro indica corte indisponível", () => {
           const json = pm.response.json();
           pm.expect(json).to.have.property("mensagem");
-          // Aceita variações da mensagem de erro
           const msg = json.mensagem.toLowerCase();
           const contemPalavraChave =
               msg.includes("vendido") ||
@@ -38,6 +32,7 @@ scripts:
       });
 
       pm.test("CONCORRÊNCIA: dupla venda foi prevenida com sucesso", () => {
-          // Este teste passa se o anterior passou (status 400)
           pm.expect(pm.response.code).to.eql(400);
       });
+    language: text/javascript
+order: 3000

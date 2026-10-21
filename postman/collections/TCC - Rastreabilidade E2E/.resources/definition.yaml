@@ -1,13 +1,16 @@
 $kind: collection
-name: 'TCC - Rastreabilidade E2E'
 description: |-
-  Collection de testes end-to-end para a API de Desintermediação e Rastreabilidade (TCC).
+  Collection de testes E2E automatizados da API de Rastreabilidade e Desintermediação na Cadeia Produtiva de Carne. Valida o fluxo completo: cadastro de produtor, abate, corte, rastreabilidade pública, cadastro de consumidor, criação de pedido e o mecanismo de bloqueio otimista contra dupla venda.
 
-  Cobre o fluxo completo:
-  - Passo A: Cadeia do Produtor (registo, abate, corte)
-  - Passo B: Rota pública de rastreabilidade (QR Code)
-  - Passo C: Consumidor e motor de transação com bloqueio optimista
+  IMPORTANTE: defina a variável de coleção 'base_url' incluindo o prefixo de versão da API, ex.: http://localhost:3000/api/v1
 variables:
-  - key: base_url
-    value: 'http://localhost:3000/api/v1'
-    description: URL base da API local
+  base_url: http://localhost:3000/api/v1
+  token_produtor: ""
+  produtor_id: ""
+  abate_id: ""
+  corte_id: ""
+  token_consumidor: ""
+  consumidor_id: ""
+  pedido_id: ""
+  email_produtor: ""
+  email_consumidor: ""
