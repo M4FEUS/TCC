@@ -103,6 +103,5 @@ router.post('/login', AuthController.login);
  *         description: Erro interno ao processar o registro.
  */
 router.post('/register', AuthController.register);
-router.post('/registro', AuthController.register);
 
 export default router;
