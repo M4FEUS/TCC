@@ -7,7 +7,7 @@
     "build": "rimraf dist && tsc",
     "start": "node dist/server.js",
     "dev": "ts-node-dev --respawn --transpile-only src/server.ts",
-    "seed": "ts-node src/scripts/seed.ts"
+    "seed": "node seed.js"
   },
   "keywords": [],
   "author": "",

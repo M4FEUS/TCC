@@ -58,12 +58,11 @@ Projeto desenvolvido como Trabalho de Conclusão de Curso (TCC) em Engenharia de
 │   ├── middlewares/               # Middlewares de autenticação JWT e validações
 │   ├── models/                    # Schemas e tipagens de dados Mongoose
 │   ├── routes/                    # Definição e roteamento dos endpoints da API
-│   ├── scripts/                   # Scripts utilitários e seed do banco
-│   │   └── seed.ts                # População inicial de dados realistas
 │   ├── services/                  # Regras de negócio e controle transacional
 │   ├── utils/                     # Utilitários de segurança (JWT e Bcrypt)
 │   ├── app.ts                     # Configuração da aplicação Express
 │   └── server.ts                  # Ponto de entrada do servidor HTTP
+├── seed.js                        # Script de seed em JavaScript puro (Node.js 18+) para testes e k6
 ├── docker-compose.yml             # Orquestração do MongoDB com Replica Set e API
 ├── Dockerfile                     # Imagem de produção/desenvolvimento da aplicação
 └── package.json                   # Dependências e scripts do ecossistema Node.js
@@ -171,36 +170,38 @@ npm start
 
 ---
 
-## 🌱 Seed do Banco de Dados
+## 🌱 Seed da Base de Dados e Testes de Carga (`seed.js`)
 
-Para facilitar a demonstração imediata do sistema durante a avaliação da banca, foi implementado um script automatizado de seed que popula o banco com dados realistas e limpos.
+Para preparar o ambiente da API tanto para a demonstração da banca quanto para os testes de estresse com o **k6**, o projeto utiliza um único script em JavaScript nativo: [`seed.js`](seed.js).
 
-Execute o comando:
+Ele foi desenvolvido em **JavaScript puro** (Node.js 18+, utilizando a API `fetch` nativa, sem qualquer dependência externa). Ele simula tráfego HTTP real consumindo os próprios endpoints da API em execução (`/auth/register`, `/abates`, `/cortes`), criando um Produtor, um Lote de Abate, $N$ Cortes com pesos reais e $K$ Consumidores com tokens JWT.
+
+### Como Executar:
+
 ```bash
+# Execução padrão (50 cortes, 50 consumidores em http://localhost:3000):
 npm run seed
+
+# Ou passando parâmetros customizados:
+node seed.js <BASE_URL> <N_CORTES> <K_CONSUMIDORES>
+
+# Exemplo para teste de carga volumoso:
+node seed.js http://localhost:3000 100 50
 ```
 
-### O que o seed cria:
-1. **Produtor Cadastrado:**
-   - **Nome:** Fazenda Esperança UTFPR
-   - **E-mail:** `produtor@fazenda.com`
-   - **Senha:** `123456`
-   - **Localização:** Cascavel - PR
-2. **Lote de Abate Certificado:**
-   - **Código:** `LOTE-UTFPR-2026-A`
-   - **Animais:** 8 novilhas Angus (2400 kg totais)
-3. **Cortes de Carne Reais com Estoque Físico:**
-   - `Picanha` (1250g | R$ 85,00/kg ➔ R$ 106,25) — Situação: `disponivel`
-   - `Costela Bovina` (3200g | R$ 42,00/kg ➔ R$ 134,40) — Situação: `disponivel`
-   - `Filé Mignon` (1600g | R$ 78,00/kg ➔ R$ 124,80) — Situação: `disponivel`
-   - `Contrafilé` (1950g | R$ 58,00/kg ➔ R$ 113,10) — Situação: `disponivel`
-4. **Consumidor Cadastrado:**
-   - **Nome:** Carlos Consumidor
-   - **E-mail:** `consumidor@email.com`
-   - **Senha:** `123456`
-   - **Endereço:** Rua das Palmeiras, 450 - Centro, Cascavel - PR
+### Arquivos Gerados Automaticamente na Raiz:
+- `tokens.json`: Lista de tokens JWT dos consumidores para autenticar requisições de compra concorrentes.
+- `cortes-disponiveis.json`: Lista com os ObjectIDs dos cortes gerados com situação `disponivel`.
+- `seed-output.json`: Resumo contendo `baseUrl`, `produtorId`, `abateId`, `corteIdTeste` e timestamps.
 
-Ao final da execução, o terminal exibirá todos os IDs gerados e a URL direta para validação da rastreabilidade no navegador.
+> **Idempotência:** Cada execução gera sufixos de timestamp únicos (`Date.now()`), permitindo rodar o seed repetidas vezes no mesmo banco sem colisões ou erros de e-mail duplicado (HTTP 409).
+
+### Variáveis para o k6 Exibidas no Terminal:
+```bash
+PRODUTOR_ID=6720...
+CORTE_ID=6720...   (para o teste de concorrência e dupla venda)
+BASE_URL=http://localhost:3000
+```
 
 ---
 

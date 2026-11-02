@@ -23,3 +23,8 @@ yarn-error.log*
 Thumbs.db
 .vscode/
 .idea/
+
+# Artefatos gerados pelo seed de testes de carga (k6)
+tokens.json
+cortes-disponiveis.json
+seed-output.json
