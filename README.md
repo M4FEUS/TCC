@@ -1,6 +1,6 @@
 # 🥩 API de Desintermediação e Rastreabilidade na Cadeia Produtiva de Carne Bovina
 
-Projeto desenvolvido como Trabalho de Conclusão de Curso (TCC) em Engenharia de Software / Ciência da Computação. O sistema implementa uma arquitetura backend robusta para desintermediação na comercialização de carne bovina, conectando produtores rurais diretamente a consumidores finais, garantindo rastreabilidade sanitária de ponta a ponta e integridade transacional de estoque físico.
+Projeto de back-end desenvolvido para o Trabalho de Conclusão de Curso (TCC) em Engenharia de Computação. A API implementa uma arquitetura *Headless* robusta para a desintermediação comercial, conectando produtores rurais a consumidores finais. O sistema garante rastreabilidade sanitária de ponta a ponta e integridade transacional no gerenciamento de itens físicos únicos sob acesso concorrente.
 
 ---
 
@@ -8,40 +8,37 @@ Projeto desenvolvido como Trabalho de Conclusão de Curso (TCC) em Engenharia de
 - [Destaques da Arquitetura](#-destaques-da-arquitetura)
 - [Stack Tecnológica](#-stack-tecnológica)
 - [Estrutura do Projeto](#-estrutura-do-projeto)
-- [Controle de Concorrência e MongoDB Replica Set](#-controle-de-concorrência-e-mongodb-replica-set)
+- [Controle de Concorrência (Replica Set)](#-controle-de-concorrência-e-mongodb-replica-set)
 - [Variáveis de Ambiente](#-variáveis-de-ambiente)
 - [Como Executar o Projeto](#-como-executar-o-projeto)
-- [Seed do Banco de Dados](#-seed-do-banco-de-dados)
-- [Documentação da API (Swagger / OpenAPI)](#-documentação-da-api-swagger--openapi)
+- [População de Dados (Seed) e Testes de Carga](#-população-de-dados-seed-e-testes-de-carga)
+- [Documentação da API (Swagger)](#-documentação-da-api-swagger)
 - [Testes Automatizados E2E (Postman)](#-testes-automatizados-e2e-postman)
-  - [Importação dos Arquivos](#1-importação-dos-arquivos-no-postman)
-  - [Ordem Obrigatória dos Testes](#2-ordem-obrigatória-dos-testes-fluxo-e2e)
-  - [Execução Automatizada (Collection Runner)](#3-execução-automatizada-collection-runner)
 
 ---
 
 ## 🚀 Destaques da Arquitetura
 
-1. **Estoque Físico por Peso Real:**
-   - Diferente de e-commerces tradicionais com estoque quantitativo genérico, no comércio de carnes artesanais cada peça cortada possui um peso exato (`pesoGramas`), preço total dinâmico calculado por quilo (`precoTotal = (pesoGramas * precoPorKg) / 1000`) e ciclo de vida estrito (`disponivel` ➔ `reservado` ➔ `vendido`).
-2. **Prevenção de Dupla Venda (Bloqueio Otimista + Transação Atômica):**
-   - Utilização de sessões de transação ACID no MongoDB (`session.withTransaction()`) aliadas ao controle de concorrência otimista (`optimisticConcurrency: true` no Mongoose). Garante que dois consumidores concorrentes não consigam comprar a mesma peça física de carne.
-3. **Rastreabilidade Pública Segura:**
-   - Endpoint público que reconstrói toda a linha do tempo do produto (Produtor/Fazenda ➔ Lote de Abate ➔ Corte Físico), omitindo estritamente quaisquer dados sensíveis (senhas, hashes ou informações financeiras).
-4. **Autenticação Stateless via JWT:**
-   - Rotas protegidas segregadas por perfil de acesso (Produtor e Consumidor) com senhas criptografadas via algoritmo bcrypt (salt rounds = 10).
+1. **Gestão de Estoque Dinâmico por Peso Real:**
+   - Diferente de e-commerces tradicionais com SKU genérico, a API trata cada corte como um item físico único. O preço total é calculado dinamicamente com base no peso exato em gramas no momento da consulta, respeitando um ciclo de vida estrito (`disponivel` ➔ `reservado` ➔ `vendido`).
+2. **Prevenção de Dupla Venda (Transações ACID + Bloqueio Otimista):**
+   - Utiliza sessões de transação atômica no MongoDB (`session.withTransaction()`) em conjunto com o controle de concorrência otimista do Mongoose (`optimisticConcurrency: true`). Isso garante, em nível de banco de dados, que requisições simultâneas não resultem na venda do mesmo item físico para consumidores diferentes.
+3. **Isolamento Multi-tenant e Autenticação Stateless:**
+   - Rotas protegidas via JWT (JSON Web Tokens) com segregação rigorosa de acesso entre Produtores e Consumidores. O modelo multi-tenant garante que cada produtor interaja apenas com os dados e estoques do seu respectivo locatário.
+4. **Rastreabilidade Pública Segura:**
+   - Endpoint público que reconstrói a cadeia de custódia completa do produto (Produtor ➔ Abate ➔ Corte), omitindo estruturalmente dados sensíveis ou financeiros para garantir a transparência ao consumidor final de forma segura.
 
 ---
 
 ## 🛠️ Stack Tecnológica
 
 - **Linguagem / Runtime:** Node.js (v18+) com TypeScript
-- **Framework Web:** Express.js (v5)
+- **Framework HTTP:** Express.js (v5)
 - **Banco de Dados:** MongoDB (v7) com Mongoose ODM
-- **Autenticação:** JWT (JSON Web Tokens) e Bcrypt.js
-- **Conteinerização:** Docker & Docker Compose
+- **Segurança:** JWT e Bcrypt.js (salt rounds = 10)
+- **Infraestrutura:** Docker e Docker Compose
 - **Documentação:** OpenAPI 3.0 / Swagger UI
-- **Testes & Homologação:** Postman Collection E2E
+- **Validação:** Postman Collection (Testes E2E) e k6 (Testes de Carga)
 
 ---
 
@@ -49,37 +46,34 @@ Projeto desenvolvido como Trabalho de Conclusão de Curso (TCC) em Engenharia de
 
 ```text
 ├── docs/
-│   └── postman/                   # Arquivos oficiais para testes e avaliação da banca
-│       ├── TCC-Local.postman_environment.json
-│       └── TCC-Rastreabilidade-E2E.postman_collection.json
+│   └── postman/                   # Coleções e ambientes para homologação da banca
 ├── src/
 │   ├── config/                    # Configurações de banco de dados e Swagger
-│   ├── controllers/               # Camada de controle de requisição e respostas HTTP
-│   ├── middlewares/               # Middlewares de autenticação JWT e validações
-│   ├── models/                    # Schemas e tipagens de dados Mongoose
-│   ├── routes/                    # Definição e roteamento dos endpoints da API
-│   ├── services/                  # Regras de negócio e controle transacional
-│   ├── utils/                     # Utilitários de segurança (JWT e Bcrypt)
-│   ├── app.ts                     # Configuração da aplicação Express
+│   ├── controllers/               # Tratamento de requisições, validações e respostas HTTP
+│   ├── middlewares/               # Interceptadores (validação JWT, autorização)
+│   ├── models/                    # Schemas, tipagens e controle de concorrência (Mongoose)
+│   ├── routes/                    # Mapeamento dos endpoints REST
+│   ├── services/                  # Regras de negócio e orquestração de transações
+│   ├── utils/                     # Utilitários de segurança (criptografia e tokens)
+│   ├── app.ts                     # Configuração do pipeline do Express
 │   └── server.ts                  # Ponto de entrada do servidor HTTP
-├── seed.js                        # Script de seed em JavaScript puro (Node.js 18+) para testes e k6
-├── docker-compose.yml             # Orquestração do MongoDB com Replica Set e API
-├── Dockerfile                     # Imagem de produção/desenvolvimento da aplicação
-└── package.json                   # Dependências e scripts do ecossistema Node.js
+├── seed.js                        # Script nativo para popular o banco e preparar testes
+├── docker-compose.yml             # Orquestração da API e do MongoDB Replica Set
+├── Dockerfile                     # Imagem de produção/desenvolvimento
+└── package.json                   # Dependências e scripts de execução
 ```
 
 ---
 
 ## 🔒 Controle de Concorrência e MongoDB Replica Set
 
-### Por que o Replica Set é Obrigatório?
-O MongoDB exige uma topologia de **Replica Set** para habilitar suporte a **Transações Multi-Documento** (`startSession()` e `withTransaction()`). Em instâncias standalone tradicionais, tentativas de iniciar uma transação resultam no erro:
-> `MongoServerError: Transaction numbers are only allowed on a replica set member or mongos`
+O motor de transações atômicas multi-documento (`startSession()` e `withTransaction()`) requer obrigatoriamente que o MongoDB opere em uma topologia de Replica Set. Em instâncias standalone, o banco rejeitará as transações de compra.
 
-No `PedidoService`, a criação de pedidos envolve a validação concorrente do status dos cortes e a alteração atômica da situação do corte para `reservado`. A transação garante que, caso qualquer etapa falhe, todas as operações sofram rollback instantâneo.
+O serviço `PedidoService` depende dessa arquitetura para alterar a situação do corte e gerar o pedido em uma única operação indivisível, sofrendo rollback automático caso qualquer etapa falhe ou o item já tenha sido reservado.
 
 ### Configuração Automática via Docker Compose (Recomendado)
-O [`docker-compose.yml`](docker-compose.yml) do projeto já está pré-configurado para inicializar um Replica Set de nó único (`rs0`) de forma totalmente automatizada através de `healthcheck`:
+
+O arquivo `docker-compose.yml` está pré-configurado para inicializar um Replica Set de nó único (`rs0`) de forma automatizada por meio de um healthcheck:
 
 ```yaml
 mongodb:
@@ -99,148 +93,94 @@ mongodb:
     start_period: 5s
 ```
 
-### Configuração Manual no Host (Caso utilize MongoDB sem Docker)
-Se optar por rodar um MongoDB instalado localmente na máquina hospedeira sem Docker:
-1. Inicie o daemon do MongoDB com suporte a Replica Set:
-   ```bash
-   mongod --replSet rs0 --dbpath /caminho/para/dados
-   ```
-2. Abra o terminal `mongosh` e execute uma única vez:
-   ```javascript
-   rs.initiate({
-     _id: "rs0",
-     members: [{ _id: 0, host: "localhost:27017" }]
-   })
-   ```
+*(Se optar por instalar o MongoDB diretamente no host sem Docker, inicie o daemon com a flag `--replSet rs0` e execute `rs.initiate()` no terminal do mongosh).*
 
 ---
 
 ## ⚙️ Variáveis de Ambiente
 
-Crie um arquivo `.env` na raiz do projeto (ou copie a partir de `.env.example`):
+Crie um arquivo `.env` na raiz do projeto (ou utilize o modelo `.env.example`):
 
 ```bash
 cp .env.example .env
 ```
 
-| Variável | Descrição | Exemplo Padrão (Local) |
+| Variável | Descrição | Exemplo Padrão |
 | :--- | :--- | :--- |
-| `PORT` | Porta onde o servidor Express irá responder | `3000` |
-| `NODE_ENV` | Modo de execução da aplicação | `development` |
-| `MONGO_URI` | URI de conexão com o MongoDB (Requer flag de conexão direta ou replicaSet) | `mongodb://localhost:27017/tcc?directConnection=true` |
-| `JWT_SECRET` | Chave secreta de alta entropia para assinatura dos tokens JWT | `tcc_chave_secreta_jwt_2026` |
+| `PORT` | Porta de escuta do servidor Express | `3000` |
+| `NODE_ENV` | Ambiente de execução da aplicação | `development` |
+| `MONGO_URI` | URI do MongoDB (Requer directConnection=true para Replica Set único) | `mongodb://localhost:27017/tcc?directConnection=true` |
+| `JWT_SECRET` | Chave criptográfica de alta entropia para assinatura dos tokens | `tcc_chave_secreta_jwt_2026` |
 
-> **Nota para execução via Docker:** Na rede interna do Docker, o host do MongoDB é `mongodb`:  
-> `MONGO_URI=mongodb://mongodb:27017/tcc?directConnection=true`
+> **Atenção:** Ao executar a API via Docker, o host do banco na rede interna é o nome do serviço: `mongodb://mongodb:27017/tcc?directConnection=true`
 
 ---
 
 ## 💻 Como Executar o Projeto
 
-### Opção 1: Inicialização Completa via Docker Compose (Recomendado)
-Sobe o banco MongoDB configurado com Replica Set e a aplicação Node.js:
+### Opção 1: Inicialização Completa (Docker Compose)
+Sobem simultaneamente o banco de dados configurado e a aplicação Node.js transpilada.
+
 ```bash
 docker-compose up -d --build
-```
-Para visualizar os logs:
-```bash
 docker-compose logs -f app
 ```
 
-### Opção 2: MongoDB via Docker + Backend em Modo Desenvolvimento no Host
-Ideal para desenvolvimento interativo com recarregamento rápido (`ts-node-dev`):
-1. Suba apenas o banco de dados:
-   ```bash
-   docker-compose up -d mongodb
-   ```
-2. Instale as dependências:
-   ```bash
-   npm install
-   ```
-3. Inicie o servidor em modo watch:
-   ```bash
-   npm run dev
-   ```
+### Opção 2: Desenvolvimento Local (Watch Mode)
+Ideal para modificações em tempo real utilizando `ts-node-dev`.
 
-### Opção 3: Build de Produção
 ```bash
-npm run build
-npm start
+docker-compose up -d mongodb
+npm install
+npm run dev
 ```
 
 ---
 
-## 🌱 Seed da Base de Dados e Testes de Carga (`seed.js`)
+## 🌱 População de Dados (Seed) e Testes de Carga
 
-Para preparar o ambiente da API tanto para a demonstração da banca quanto para os testes de estresse com o **k6**, o projeto utiliza um único script em JavaScript nativo: [`seed.js`](seed.js).
+Para preparar o ambiente para a demonstração funcional e fornecer a base de dados necessária para os testes de estresse com o k6, utilize o script `seed.js`.
 
-Ele foi desenvolvido em **JavaScript puro** (Node.js 18+, utilizando a API `fetch` nativa, sem qualquer dependência externa). Ele simula tráfego HTTP real consumindo os próprios endpoints da API em execução (`/auth/register`, `/abates`, `/cortes`), criando um Produtor, um Lote de Abate, $N$ Cortes com pesos reais e $K$ Consumidores com tokens JWT.
-
-### Como Executar:
+Desenvolvido em JavaScript puro (API `fetch` nativa, sem dependências), ele simula tráfego HTTP real criando produtores, abates, cortes e múltiplos consumidores.
 
 ```bash
-# Execução padrão (50 cortes, 50 consumidores em http://localhost:3000):
+# Execução padrão (50 cortes, 50 consumidores):
 npm run seed
 
-# Ou passando parâmetros customizados:
-node seed.js <BASE_URL> <N_CORTES> <K_CONSUMIDORES>
-
-# Exemplo para teste de carga volumoso:
+# Execução parametrizada para cenários de carga volumosos:
+# node seed.js <BASE_URL> <N_CORTES> <K_CONSUMIDORES>
 node seed.js http://localhost:3000 100 50
 ```
 
-### Arquivos Gerados Automaticamente na Raiz:
-- `tokens.json`: Lista de tokens JWT dos consumidores para autenticar requisições de compra concorrentes.
-- `cortes-disponiveis.json`: Lista com os ObjectIDs dos cortes gerados com situação `disponivel`.
-- `seed-output.json`: Resumo contendo `baseUrl`, `produtorId`, `abateId`, `corteIdTeste` e timestamps.
+### Artefatos gerados para auditoria e testes:
+- `tokens.json`: Array com tokens JWT dos consumidores para simular requisições concorrentes.
+- `cortes-disponiveis.json`: ObjectIDs dos itens gerados.
+- `seed-output.json`: Relatório consolidado da operação com IDs de referência.
 
-> **Idempotência:** Cada execução gera sufixos de timestamp únicos (`Date.now()`), permitindo rodar o seed repetidas vezes no mesmo banco sem colisões ou erros de e-mail duplicado (HTTP 409).
-
-### Variáveis para o k6 Exibidas no Terminal:
-```bash
-PRODUTOR_ID=6720...
-CORTE_ID=6720...   (para o teste de concorrência e dupla venda)
-BASE_URL=http://localhost:3000
-```
+*(Nota: O script é idempotente. A geração de sufixos de timestamp garante que múltiplas execuções não resultem em colisões de e-mail ou erros HTTP 409).*
 
 ---
 
-## 📖 Documentação da API (Swagger / OpenAPI)
+## 📖 Documentação da API (Swagger)
 
-Com a aplicação em execução, acesse a documentação interativa completa no navegador:
-
+A especificação OpenAPI 3.0 interativa está disponível em:  
 👉 **[http://localhost:3000/api-docs](http://localhost:3000/api-docs)**
 
-Na interface do Swagger é possível:
-- Testar endpoints públicos (como a rota de rastreabilidade).
-- Efetuar login e obter tokens JWT.
-- Clicar no botão **Authorize** (canto superior direito) e inserir `Bearer <seu_token>` para disparar requisições autenticadas para rotas de produtor ou consumidor.
+Utilize o botão **Authorize** informando `Bearer <token_jwt>` para interagir com as rotas protegidas diretamente pelo navegador.
 
 ---
 
 ## 🧪 Testes Automatizados E2E (Postman)
 
-O projeto contém uma suíte automatizada de ponta a ponta desenvolvida para homologação de todas as regras de negócio, consistência de dados e controle de concorrência.
+A suíte de testes de ponta a ponta foi desenhada para homologar o ciclo completo da regra de negócio, a consistência dos cálculos de preço e o funcionamento determinístico do bloqueio otimista.
 
-### 1. Importação dos Arquivos no Postman
-Os arquivos oficiais estão versionados no repositório na pasta `docs/postman/`:
-- **Collection:** [`docs/postman/TCC-Rastreabilidade-E2E.postman_collection.json`](docs/postman/TCC-Rastreabilidade-E2E.postman_collection.json)
-- **Environment:** [`docs/postman/TCC-Local.postman_environment.json`](docs/postman/TCC-Local.postman_environment.json)
+### 1. Preparação
+1. Importe os arquivos localizados na pasta `docs/postman/` para o seu Workspace.
+2. Selecione o ambiente **TCC - Local** no canto superior direito.
+3. Certifique-se de que a variável `base_url` aponta para a API em execução.
 
-**Passo a passo:**
-1. Abra o Postman Desktop ou Web.
-2. Clique no botão **Import** (canto superior esquerdo).
-3. Selecione os dois arquivos JSON citados acima.
-4. No canto superior direito do Postman, selecione o ambiente **TCC - Local**.
-5. Verifique se a variável `base_url` está apontando para `http://localhost:3000/api/v1`.
-
----
-
-### 2. Ordem Obrigatória dos Testes (Fluxo E2E)
-
-A collection foi projetada para encadear os identificadores dinamicamente via scripts de pré-requisição e testes (gerando e-mails com sufixos temporais únicos `Date.now()`, permitindo múltiplas execuções consecutivas sem colisões).
-
-A execução deve seguir rigorosamente a sequência de 7 passos:
+### 2. Fluxo de Execução (Pipeline E2E)
+A coleção encadeia os identificadores dinamicamente. A execução deve seguir rigorosamente a sequência lógica:
 
 ```text
 ┌────────────────────────────────────────────────────────────────────────┐
@@ -256,7 +196,7 @@ A execução deve seguir rigorosamente a sequência de 7 passos:
 │                                                                        │
 │ 03 - Criar Corte Picanha                                               │
 │      └─ POST /cortes (Bearer token_produtor)                           │
-│      └─ Cadastra corte de 1100g a R$ 80/kg (R$ 88,00); extrai 'corte_id'│
+│      └─ Cadastra corte de 1100g a R$ 80/kg; extrai 'corte_id'          │
 └───────────────────────────────────┬────────────────────────────────────┘
                                     │
                                     ▼
@@ -265,41 +205,29 @@ A execução deve seguir rigorosamente a sequência de 7 passos:
 ├────────────────────────────────────────────────────────────────────────┤
 │ 04 - Rastreabilidade do Corte                                          │
 │      └─ GET /rastreabilidade/:corte_id (Rota pública)                  │
-│      └─ Valida árvore genealógica do produto e garante que dados       │
-│         confidenciais (hash de senha) NUNCA sejam expostos             │
+│      └─ Valida árvore genealógica e garante omissão de dados sensíveis │
 └───────────────────────────────────┬────────────────────────────────────┘
                                     │
                                     ▼
 ┌────────────────────────────────────────────────────────────────────────┐
-│            Passo C: Consumidor e Motor Transacional                    │
+│              Passo C: Consumidor e Motor Transacional                  │
 ├────────────────────────────────────────────────────────────────────────┤
 │ 05 - Registrar Consumidor                                              │
 │      └─ POST /auth/register                                            │
-│      └─ Cria consumidor com endereço; extrai 'token_consumidor'        │
+│      └─ Cria consumidor e endereço; extrai 'token_consumidor'          │
 │                                                                        │
 │ 06 - Criar Pedido                                                      │
 │      └─ POST /pedidos (Bearer token_consumidor)                        │
-│      └─ Transação Mongoose atômica reserva o corte de 1100g            │
-│         e cria pedido de R$ 88,00 (status: 'pendente')                 │
+│      └─ Transação atômica reserva o corte físico e gera o pedido       │
 │                                                                        │
-│ 07 - Validar Bloqueio Otimista (Dupla Venda)                           │
+│ 07 - Validar Bloqueio Otimista (Prevenção de Dupla Venda)              │
 │      └─ POST /pedidos (Bearer token_consumidor)                        │
 │      └─ Tenta comprar o mesmo 'corte_id' imediatamente                 │
-│      └─ Valida HTTP 400 (Erro de corte indisponível / vendido)         │
-│      └─ PROVA DO CONTROLE DE CONCORRÊNCIA E INTEGRIDADE DE ESTOQUE     │
+│      └─ Valida HTTP 400 (Corte não disponível)                         │
 └────────────────────────────────────────────────────────────────────────┘
 ```
 
----
-
-### 3. Execução Automatizada (Collection Runner)
-
-Para executar todos os testes sequencialmente de forma automatizada:
-1. No Postman, passe o mouse sobre a collection **TCC - Rastreabilidade E2E** e clique nos três pontinhos `...` ➔ **Run collection**.
-2. Garanta que todas as 7 requisições estejam marcadas e na ordem `01` a `07`.
-3. Certifique-se de que o ambiente **TCC - Local** está selecionado.
-4. Clique em **Run TCC - Rastreabilidade E2E**.
-5. **Resultado esperado:** 100% dos testes aprovados (verde), sem falhas de asserção.
+Para validar a integridade de todo o sistema de uma só vez, utilize o recurso **Run Collection** do Postman. O resultado esperado é a aprovação de 100% das asserções (status 201 de sucesso nas criações e status 400 atestando a eficiência do bloqueio de dupla venda).
 
 ---
 
