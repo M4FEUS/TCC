@@ -79,9 +79,6 @@ export const options = {
   },
 };
 
-// Contador global para distribuir um corte diferente por iteração de escrita
-let contadorCorte = 0;
-
 export function listarCortes() {
   const token = tokens[__VU % tokens.length];
   const params = {
@@ -101,11 +98,12 @@ export function listarCortes() {
 export function criarPedido() {
   const token = tokens[__VU % tokens.length];
 
-  // Distribui um corte diferente por iteração para evitar colisão
-  // artificial entre VUs deste cenário de carga (o teste de
-  // concorrência do script 01 é o responsável por validar a colisão)
-  const indice = contadorCorte % cortesDisponiveis.length;
-  contadorCorte++;
+  // Distribui um corte diferente por par (VU, iteração), de modo que
+  // cada VU começa em um offset diferente e avança a cada rodada.
+  // O multiplicador 30 é o número de VUs de pico do cenário de escrita.
+  // Assim, nenhum par (VU, iteração) repete o mesmo índice enquanto
+  // houver cortes suficientes, eliminando colisão artificial.
+  const indice = ((__VU - 1) + __ITER * 30) % cortesDisponiveis.length;
   const corteId = cortesDisponiveis[indice];
 
   const payload = JSON.stringify({
