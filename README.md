@@ -193,19 +193,23 @@ Esses arquivos contêm credenciais de teste e resultados de execução. Por isso
 
 Os testes de concorrência e de carga estão em `k6_tests/`, e o passo a passo completo está em `k6_tests/GUIA-EXECUCAO.md`.
 
-**Pré-requisitos:** a API e o banco no ar, o seed executado e o k6 instalado (ou a imagem oficial `grafana/k6`).
+**Pré-requisitos:** a API e o banco no ar, e o k6 instalado (ou a imagem oficial `grafana/k6`).
+
+> **Diretório de trabalho:** execute os comandos **de dentro de `k6_tests/`**. O k6 resolve os arquivos lidos por `open()` a partir da pasta do script, e o `seed.js` fica na raiz, por isso é chamado como `../seed.js`.
 
 **Ordem obrigatória:**
 
 1. **Concorrência.** Cada rodada consome um corte, então use um seed novo em cada uma:
    ```bash
-   node seed.js http://localhost:3000 1 5
-   k6 run -e BASE_URL=http://localhost:3000 -e CORTE_ID=<id> -e PRODUTOR_ID=<id> -e TOKENS_FILE=./tokens.json k6_tests/01-teste-concorrencia.js
+   cd k6_tests
+   node ../seed.js http://localhost:3000 1 5
+   k6 run -e BASE_URL=http://localhost:3000 -e CORTE_ID=<id> -e PRODUTOR_ID=<id> -e TOKENS_FILE=./tokens.json 01-teste-concorrencia.js
    ```
 2. **Carga.** Execute depois da concorrência, sempre com um seed novo:
    ```bash
-   node seed.js http://localhost:3000 200 50
-   k6 run -e BASE_URL=http://localhost:3000 -e PRODUTOR_ID=<id> -e TOKENS_FILE=./tokens.json -e CORTES_FILE=./cortes-disponiveis.json --summary-export=carga.json k6_tests/02-teste-carga.js
+   cd k6_tests
+   node ../seed.js http://localhost:3000 200 50
+   k6 run -e BASE_URL=http://localhost:3000 -e PRODUTOR_ID=<id> -e TOKENS_FILE=./tokens.json -e CORTES_FILE=./cortes-disponiveis.json --summary-export=carga.json 02-teste-carga.js
    ```
 
 Os scripts configuram as recusas por corte já reservado (HTTP 400) como respostas esperadas, então não entram na taxa de erro técnico. O critério de aprovação é um p95 abaixo de 800 ms e taxa de erro técnico abaixo de 5%.

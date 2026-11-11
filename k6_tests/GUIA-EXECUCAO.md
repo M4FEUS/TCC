@@ -39,11 +39,13 @@ docker exec -it tcc_mongodb mongosh --eval "rs.initiate()"
 Confirme que a `MONGO_URI` do `.env` contém `replicaSet=rs0`. Sem isso, as transações não funcionam e os testes de concorrência falham.
 
 ## 4. Gerar os dados de teste (seed)
+> **Diretório de trabalho:** todos os comandos de seed e de k6 devem ser executados **de dentro de `k6_tests/`**. O k6 resolve `open()` a partir da pasta do script, e o `seed.js` fica na raiz do projeto, por isso o seed é chamado como `../seed.js`.
+
 
 O `seed.js` cria um produtor, um abate, os cortes e os consumidores de teste, e grava os arquivos que o k6 usa. Ele deve ser executado a cada rodada, porque cada corte só pode ser vendido uma vez.
 
 ```bash
-node seed.js <BASE_URL> <N_CORTES> <K_CONSUMIDORES>
+node ../seed.js <BASE_URL> <N_CORTES> <K_CONSUMIDORES>
 ```
 
 Ao final, o script mostra as variáveis para os comandos do k6 (`PRODUTOR_ID`, `CORTE_ID` e `BASE_URL`).
@@ -57,7 +59,7 @@ Antes dos testes de desempenho, importe no Postman as duas collections de `docs/
 Cada rodada precisa de um corte novo. Para cada rodada, gere os dados com N consumidores, em que N é o número de tentativas simultâneas:
 
 ```bash
-node seed.js <BASE_URL> 1 50
+node ../seed.js <BASE_URL> 1 50
 ```
 
 Depois execute o teste com as variáveis mostradas pelo seed:
@@ -68,7 +70,7 @@ k6 run \
   -e CORTE_ID=<corteId> \
   -e PRODUTOR_ID=<produtorId> \
   -e TOKENS_FILE=./tokens.json \
-  k6_tests/01-teste-concorrencia.js
+  01-teste-concorrencia.js
 ```
 
 Repita por pelo menos 5 rodadas. Para cada rodada, registre o número de reservas aceitas (201), o número de recusas (400) e se houve dupla venda. O critério de aprovação está na Seção 4.2 do Capítulo 4: exatamente uma reserva aceita por rodada.
@@ -78,7 +80,7 @@ Repita por pelo menos 5 rodadas. Para cada rodada, registre o número de reserva
 Gere os dados com cortes suficientes para o cenário, e com consumidores para os usuários virtuais:
 
 ```bash
-node seed.js <BASE_URL> 200 50
+node ../seed.js <BASE_URL> 200 50
 ```
 
 Em um terminal separado, registre o uso de recursos durante todo o teste:
@@ -97,7 +99,7 @@ k6 run \
   -e TOKENS_FILE=./tokens.json \
   -e CORTES_FILE=./cortes-disponiveis.json \
   --summary-export=resultado-carga.json \
-  k6_tests/02-teste-carga.js
+  02-teste-carga.js
 ```
 
 Ao esgotar os cortes, o teste reutiliza a lista. As respostas 400 que surgirem nessa situação são esperadas (corte já reservado) e não contam como falha técnica. Por isso, o número de cortes deve ser alto o suficiente para reduzir essas respostas, e o texto do Capítulo 4 deve registrar a proporção delas.
