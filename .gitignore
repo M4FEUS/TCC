@@ -24,7 +24,16 @@ Thumbs.db
 .vscode/
 .idea/
 
-# Artefatos gerados pelo seed de testes de carga (k6)
+# Artefatos gerados pelo seed e testes de carga (k6)
 tokens.json
 cortes-disponiveis.json
 seed-output.json
+carga*.json
+resultado-carga*.json
+docker-stats*.log
+**/tokens.json
+**/cortes-disponiveis.json
+**/seed-output.json
+**/carga*.json
+**/resultado-carga*.json
+**/docker-stats*.log
