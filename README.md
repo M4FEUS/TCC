@@ -193,6 +193,8 @@ Esses arquivos contêm credenciais de teste e resultados de execução. Por isso
 
 Os testes de concorrência e de carga estão em `k6_tests/`, e o passo a passo completo está em `k6_tests/GUIA-EXECUCAO.md`.
 
+Os logs das rodadas de concorrência usadas no Capítulo 4 estão em `docs/resultados/concorrencia/`.
+
 **Pré-requisitos:** a API e o banco no ar, e o k6 instalado (ou a imagem oficial `grafana/k6`).
 
 > **Diretório de trabalho:** execute os comandos **de dentro de `k6_tests/`**. O k6 resolve os arquivos lidos por `open()` a partir da pasta do script, e o `seed.js` fica na raiz, por isso é chamado como `../seed.js`.

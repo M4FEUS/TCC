@@ -75,6 +75,8 @@ k6 run \
 
 Repita por pelo menos 5 rodadas. Para cada rodada, registre o número de reservas aceitas (201), o número de recusas (400) e se houve dupla venda. O critério de aprovação está na Seção 4.2 do Capítulo 4: exatamente uma reserva aceita por rodada.
 
+Os logs das cinco rodadas usadas no Capítulo 4 estão em `docs/resultados/concorrencia/`.
+
 ## 7. Teste 2: carga e escalabilidade
 
 Gere os dados com cortes suficientes para o cenário, e com consumidores para os usuários virtuais:
