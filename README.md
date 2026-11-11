@@ -261,6 +261,6 @@ Para validar tudo de uma vez, use **Run Collection**. O resultado esperado é 24
 
 ---
 
-## 📄 Licença
+## Licença
 
-Este projeto foi desenvolvido para fins acadêmicos, como parte do Trabalho de Conclusão de Curso (TCC). Todos os direitos reservados aos autores.
+Este projeto está sob a licença MIT. Veja o arquivo [LICENSE](LICENSE) para detalhes.
