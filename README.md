@@ -46,8 +46,11 @@ Projeto de back-end desenvolvido para o Trabalho de Conclusão de Curso (TCC) em
 ## 📁 Estrutura do Projeto
 
 ```text
+├── .github/workflows/ci.yml   # Build automático no GitHub Actions
 ├── docs/
-│   └── postman/                   # Collection e ambiente do Postman para a banca
+│   ├── postman/                   # Collection e ambiente do Postman para a banca
+│   └── resultados/
+│       └── concorrencia/          # Logs das cinco rodadas de concorrência (Capítulo 4)
 ├── k6_tests/                      # Scripts de concorrência e carga (k6) e guia de execução
 ├── src/
 │   ├── config/                    # Conexão com o banco e configuração do Swagger
@@ -63,6 +66,7 @@ Projeto de back-end desenvolvido para o Trabalho de Conclusão de Curso (TCC) em
 ├── docker-compose.yml             # API e MongoDB em Replica Set
 ├── Dockerfile                     # Imagem da API (executa em modo de desenvolvimento)
 └── package.json                   # Dependências e scripts
+├── LICENSE   # Licença MIT
 ```
 
 ---
